@@ -44,12 +44,18 @@ class AlbumArtWidget extends StatelessWidget {
     final provider = _getCachedProvider(artPath);
     if (provider == null) return _Placeholder(size: size, large: large, theme: theme);
 
+    // Performance optimization: resize image at decode time to save RAM
+    // If size is null, we assume a standard thumbnail size of 150
+    final double effectiveSize = size ?? (large ? 500 : 150);
+    final int cacheSize = (effectiveSize * MediaQuery.of(context).devicePixelRatio).round();
+    final imageProvider = ResizeImage(provider, width: cacheSize);
+
     return Image(
-      image: provider,
+      image: imageProvider,
       width: size,
       height: size,
       fit: BoxFit.cover,
-      gaplessPlayback: true, // no flash between loads
+      gaplessPlayback: true,
       frameBuilder: (context, child, frame, wasSynchronous) {
         if (wasSynchronous || frame != null) return child;
         return _Placeholder(size: size, large: large, theme: theme);
@@ -115,7 +121,7 @@ class LargeAlbumArt extends StatelessWidget {
       ),
       child: ClipRRect(
         borderRadius: BorderRadius.circular(20),
-        child: AlbumArtWidget(song: song, large: true),
+        child: AlbumArtWidget(song: song, large: true, size: size),
       ),
     );
   }

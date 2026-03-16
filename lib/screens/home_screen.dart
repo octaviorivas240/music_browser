@@ -4,6 +4,8 @@ import 'package:provider/provider.dart';
 
 import '../providers/audio_provider.dart';
 import '../providers/library_provider.dart';
+import '../providers/settings_provider.dart';
+import '../utils/app_localization.dart';
 import 'library_screen.dart';
 import 'search_screen.dart';
 import 'playlists_screen.dart';
@@ -55,6 +57,8 @@ class _HomeScreenState extends State<HomeScreen>
 
   @override
   Widget build(BuildContext context) {
+    final lang = context.watch<SettingsProvider>().language;
+
     return PopScope(
       canPop: false,
       onPopInvokedWithResult: (didPop, result) async {
@@ -77,9 +81,9 @@ class _HomeScreenState extends State<HomeScreen>
         if (backButtonHasNotBeenPressedOrSnackBarHasClosed) {
           _lastPressedAt = now;
           ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(
-              content: Text('Dale dos veces seguidas para salir'),
-              duration: Duration(seconds: 2),
+            SnackBar(
+              content: Text(AppLoc.tr('exit_press_again', lang)),
+              duration: const Duration(seconds: 2),
               behavior: SnackBarBehavior.floating,
             ),
           );

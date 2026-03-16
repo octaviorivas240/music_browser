@@ -4,8 +4,10 @@ import 'package:provider/provider.dart';
 import '../providers/audio_provider.dart';
 import '../providers/download_provider.dart';
 import '../providers/library_provider.dart';
+import '../providers/settings_provider.dart';
 import '../screens/equalizer_screen.dart';
 import '../screens/stats_screen.dart';
+import '../utils/app_localization.dart';
 
 class AppDrawer extends StatelessWidget {
   final int currentIndex;
@@ -20,6 +22,8 @@ class AppDrawer extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final settings = context.watch<SettingsProvider>();
+    final lang = settings.language;
 
     return Drawer(
       backgroundColor: theme.scaffoldBackgroundColor,
@@ -69,21 +73,21 @@ class AppDrawer extends StatelessWidget {
                 _DrawerItem(
                   icon: Icons.library_music_outlined,
                   activeIcon: Icons.library_music,
-                  title: 'Library',
+                  title: AppLoc.tr('library', lang),
                   isSelected: currentIndex == 0,
                   onTap: () => _handleNavigation(context, 0),
                 ),
                 _DrawerItem(
                   icon: Icons.search_outlined,
                   activeIcon: Icons.search,
-                  title: 'Search',
+                  title: AppLoc.tr('search', lang),
                   isSelected: currentIndex == 1,
                   onTap: () => _handleNavigation(context, 1),
                 ),
                 _DrawerItem(
                   icon: Icons.queue_music_outlined,
                   activeIcon: Icons.queue_music,
-                  title: 'Playlists',
+                  title: AppLoc.tr('playlists', lang),
                   isSelected: currentIndex == 2,
                   onTap: () => _handleNavigation(context, 2),
                 ),
@@ -108,14 +112,14 @@ class AppDrawer extends StatelessWidget {
                   isSelected: false,
                   onTap: () {
                     Navigator.pop(context);
-                    _showSleepTimerDialog(context, context.read<AudioProvider>());
+                    _showSleepTimerDialog(context, context.read<AudioProvider>(), lang);
                   },
                 ),
                 Consumer<DownloadProvider>(
                   builder: (context, dl, _) => _DrawerItem(
                     icon: Icons.download_for_offline_outlined,
                     activeIcon: Icons.download_for_offline,
-                    title: 'Downloads',
+                    title: AppLoc.tr('downloads', lang),
                     isSelected: currentIndex == 3,
                     trailing: dl.active.isNotEmpty
                         ? Badge(label: Text('${dl.active.length}'))
@@ -139,7 +143,7 @@ class AppDrawer extends StatelessWidget {
                 _DrawerItem(
                   icon: Icons.sync,
                   activeIcon: Icons.sync,
-                  title: 'Scan Library',
+                  title: AppLoc.tr('scan_library', lang),
                   isSelected: false,
                   onTap: () {
                     Navigator.pop(context);
@@ -150,7 +154,7 @@ class AppDrawer extends StatelessWidget {
                 _DrawerItem(
                   icon: Icons.settings_outlined,
                   activeIcon: Icons.settings,
-                  title: 'Settings',
+                  title: AppLoc.tr('settings', lang),
                   isSelected: currentIndex == 4,
                   onTap: () => _handleNavigation(context, 4),
                 ),
@@ -160,7 +164,7 @@ class AppDrawer extends StatelessWidget {
           Padding(
             padding: const EdgeInsets.all(16.0),
             child: Text(
-              'Version 1.0.0',
+              '${AppLoc.tr('version', lang)} 1.0.0',
               style: theme.textTheme.bodySmall,
             ),
           ),
@@ -176,7 +180,7 @@ class AppDrawer extends StatelessWidget {
     }
   }
 
-  void _showSleepTimerDialog(BuildContext context, AudioProvider audio) {
+  void _showSleepTimerDialog(BuildContext context, AudioProvider audio, String lang) {
     showModalBottomSheet(
       context: context,
       builder: (_) => Padding(

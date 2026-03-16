@@ -14,6 +14,8 @@ class SettingsProvider extends ChangeNotifier {
   String _defaultSort = 'title';
   bool _downloadHighQuality = true;
   bool _showPlaybackNotification = true;
+  bool _skipWhatsApp = false;
+  String _language = 'en';
   String _spotifyClientId = '';
   String _spotifyClientSecret = '';
   String _deezerArl = '';
@@ -21,6 +23,8 @@ class SettingsProvider extends ChangeNotifier {
   ThemeMode get themeMode => _themeMode;
   bool get showAlbumArtOnLockScreen => _showAlbumArtOnLockScreen;
   bool get crossfadeEnabled => _crossfadeEnabled;
+  bool get skipWhatsApp => _skipWhatsApp;
+  String get language => _language;
   double get crossfadeDuration => _crossfadeDuration;
   bool get gaplessPlayback => _gaplessPlayback;
   bool get normalizeVolume => _normalizeVolume;
@@ -50,9 +54,23 @@ class SettingsProvider extends ChangeNotifier {
     _downloadHighQuality = _box.get('downloadHighQuality', defaultValue: true);
     _showPlaybackNotification =
         _box.get('showPlaybackNotification', defaultValue: true);
+    _skipWhatsApp = _box.get('skipWhatsApp', defaultValue: false);
+    _language = _box.get('language', defaultValue: 'en');
     _spotifyClientId = _box.get('spotify_client_id', defaultValue: '');
     _spotifyClientSecret = _box.get('spotify_client_secret', defaultValue: '');
     _deezerArl = _box.get('deezer_arl', defaultValue: '');
+    notifyListeners();
+  }
+
+  Future<void> setSkipWhatsApp(bool value) async {
+    _skipWhatsApp = value;
+    await _box.put('skipWhatsApp', value);
+    notifyListeners();
+  }
+
+  Future<void> setLanguage(String lang) async {
+    _language = lang;
+    await _box.put('language', lang);
     notifyListeners();
   }
 

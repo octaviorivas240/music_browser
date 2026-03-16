@@ -83,12 +83,14 @@ class LibraryProvider extends ChangeNotifier {
   List<AlbumModel> _albums = [];
   List<ArtistModel> _artists = [];
   List<String> _genres = [];
+  final Map<String, int> _genreCounts = {};
 
   bool _isLoading = false;
   bool _hasPermission = false;
   String _searchQuery = '';
   SortBy _sortBy = SortBy.title;
   bool _sortAscending = true;
+  List<SongModel>? _cachedSongs;
 
   bool get isLoading => _isLoading;
   bool get hasPermission => _hasPermission;
@@ -96,10 +98,17 @@ class LibraryProvider extends ChangeNotifier {
   SortBy get sortBy => _sortBy;
   bool get sortAscending => _sortAscending;
 
-  List<SongModel> get allSongs => _filteredAndSorted(_allSongs);
+  List<SongModel> get allSongs {
+    if (_cachedSongs != null) return _cachedSongs!;
+    _cachedSongs = _filteredAndSorted(_allSongs);
+    return _cachedSongs!;
+  }
+  
   List<AlbumModel> get albums => _albums;
   List<ArtistModel> get artists => _artists;
   List<String> get genres => _genres;
+
+  int getSongsCountByGenre(String genre) => _genreCounts[genre] ?? 0;
 
   // ── Smart Playlists ──────────────────────────────────────────
   List<SongModel> get mostPlayed {
@@ -178,12 +187,20 @@ class LibraryProvider extends ChangeNotifier {
         ignoreCase: true,
       );
 
+      final settingsBox = Hive.box('settings');
+      final skipWhatsApp = settingsBox.get('skipWhatsApp', defaultValue: false);
+
       final List<SongModel> songs = [];
-      // Use a limited parallel processing for mapping songs and artworks
-      await Future.wait(queriedSongs.map((s) async {
-        if (s.isMusic == true && s.duration != null && s.duration! >= 30000) {
+      const batchSize = 10;
+      for (int i = 0; i < queriedSongs.length; i += batchSize) {
+        final batch = queriedSongs.skip(i).take(batchSize);
+        await Future.wait(batch.map((s) async {
+          final path = s.data;
+          if (skipWhatsApp && path.contains('WhatsApp')) {
+            return; // Skip WhatsApp media
+          }
+          
           try {
-            // Check cache first to avoid redundant artwork queries
             final cache = Hive.box('metadata_cache');
             final songCache = cache.get(s.id.toString());
             String? artPath = songCache?['localArtPath'];
@@ -193,7 +210,7 @@ class LibraryProvider extends ChangeNotifier {
                 s.id,
                 oaq.ArtworkType.AUDIO,
                 format: oaq.ArtworkFormat.JPEG,
-                size: 200,
+                size: 150,
               );
               
               if (artworkBytes != null && artworkBytes.isNotEmpty) {
@@ -202,8 +219,6 @@ class LibraryProvider extends ChangeNotifier {
                 await artFile.writeAsBytes(artworkBytes);
                 artPath = artFile.path;
                 
-                // Track local path in cache for faster reload
-                final cache = Hive.box('metadata_cache');
                 final songCache = Map<String, dynamic>.from(cache.get(s.id.toString(), defaultValue: {}));
                 songCache['localArtPath'] = artPath;
                 await cache.put(s.id.toString(), songCache);
@@ -228,10 +243,11 @@ class LibraryProvider extends ChangeNotifier {
           } catch (e) {
             debugPrint('Error mapping song: $e');
           }
-        }
-      }));
+        }));
+      }
 
       _allSongs = songs;
+      _cachedSongs = null; // Clear cache
       await _applyCacheToSongs();
 
       // Trigger background Wi-Fi fetch for metadata
@@ -487,18 +503,23 @@ class LibraryProvider extends ChangeNotifier {
       ..sort((a, b) => a.name.compareTo(b.name));
 
     // Genres
-    _genres = _allSongs
-        .where((s) => s.genre != null && s.genre!.isNotEmpty)
-        .map((s) => s.genre!)
-        .toSet()
-        .toList()
-      ..sort();
+    _genreCounts.clear();
+    final genreSet = <String>{};
+    for (final song in _allSongs) {
+      if (song.genre != null && song.genre!.isNotEmpty) {
+        genreSet.add(song.genre!);
+        _genreCounts[song.genre!] = (_genreCounts[song.genre!] ?? 0) + 1;
+      }
+    }
+    _genres = genreSet.toList()..sort();
   }
 
   // ── Search & Sort ─────────────────────────────────────────────
 
   void setSearchQuery(String query) {
+    if (_searchQuery == query) return;
     _searchQuery = query;
+    _cachedSongs = null; // Clear cache
     notifyListeners();
   }
 
@@ -520,6 +541,7 @@ class LibraryProvider extends ChangeNotifier {
       _sortBy = sortBy;
       _sortAscending = true;
     }
+    _cachedSongs = null; // Clear cache
     notifyListeners();
   }
 

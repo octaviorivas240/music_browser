@@ -3,10 +3,12 @@ import 'package:provider/provider.dart';
 
 import '../providers/library_provider.dart';
 import '../providers/audio_provider.dart';
+import '../providers/settings_provider.dart';
 import '../widgets/song_tile.dart';
 import '../widgets/album_card.dart';
 import '../widgets/artist_card.dart';
 import 'now_playing_screen.dart';
+import '../utils/app_localization.dart';
 
 class LibraryScreen extends StatefulWidget {
   final GlobalKey<ScaffoldState> scaffoldKey;
@@ -35,6 +37,7 @@ class _LibraryScreenState extends State<LibraryScreen>
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final lang = context.watch<SettingsProvider>().language;
 
     return Scaffold(
       backgroundColor: Colors.transparent,
@@ -53,29 +56,29 @@ class _LibraryScreenState extends State<LibraryScreen>
               title: const Text('Audvex'),
               actions: [
                 IconButton(
-                  tooltip: 'Add files',
+                  tooltip: AppLoc.tr('pick_files', lang),
                   icon: const Icon(Icons.audio_file_outlined),
                   onPressed: () => context.read<LibraryProvider>().pickFiles(),
                 ),
                 IconButton(
-                  tooltip: 'Open folder',
+                  tooltip: AppLoc.tr('open_folder', lang),
                   icon: const Icon(Icons.folder_open_outlined),
                   onPressed: () =>
                       context.read<LibraryProvider>().requestPermissionAndLoad(),
                 ),
                 IconButton(
-                  tooltip: 'Sort',
+                  tooltip: AppLoc.tr('sort', lang),
                   icon: const Icon(Icons.sort),
                   onPressed: _showSortDialog,
                 ),
               ],
               bottom: TabBar(
                 controller: _tabController,
-                tabs: const [
-                  Tab(text: 'Songs'),
-                  Tab(text: 'Albums'),
-                  Tab(text: 'Artists'),
-                  Tab(text: 'Genres'),
+                tabs: [
+                  Tab(text: AppLoc.tr('songs', lang).toUpperCase()),
+                  Tab(text: AppLoc.tr('albums', lang)),
+                  Tab(text: AppLoc.tr('artists', lang)),
+                  Tab(text: AppLoc.tr('genres', lang)),
                 ],
               ),
             ),
@@ -100,7 +103,7 @@ class _LibraryScreenState extends State<LibraryScreen>
                   physics: const AlwaysScrollableScrollPhysics(),
                   child: SizedBox(
                     height: MediaQuery.of(context).size.height - 200,
-                    child: _buildEmptyState(context, library),
+                    child: _buildEmptyState(context, library, lang),
                   ),
                 );
               }
@@ -108,7 +111,7 @@ class _LibraryScreenState extends State<LibraryScreen>
               return TabBarView(
                 controller: _tabController,
                 children: [
-                  _SongsTab(library: library),
+                  _SongsTab(library: library, lang: lang),
                   _AlbumsTab(library: library),
                   _ArtistsTab(library: library),
                   _GenresTab(library: library),
@@ -121,7 +124,7 @@ class _LibraryScreenState extends State<LibraryScreen>
     );
   }
 
-  Widget _buildEmptyState(BuildContext context, LibraryProvider library) {
+  Widget _buildEmptyState(BuildContext context, LibraryProvider library, String lang) {
     final theme = Theme.of(context);
     return Center(
       child: Padding(
@@ -133,26 +136,26 @@ class _LibraryScreenState extends State<LibraryScreen>
                 size: 80,
                 color: theme.colorScheme.primary.withValues(alpha: 0.4)),
             const SizedBox(height: 24),
-            Text('No music yet',
+            Text(AppLoc.tr('no_music', lang),
                 style: theme.textTheme.headlineMedium
                     ?.copyWith(fontWeight: FontWeight.bold)),
             const SizedBox(height: 12),
-            Text(
+            const Text(
               'Open a folder or pick individual files\nto add music to your library.',
-              style: theme.textTheme.bodyMedium,
+              style: TextStyle(fontSize: 14),
               textAlign: TextAlign.center,
             ),
             const SizedBox(height: 32),
             FilledButton.icon(
               onPressed: library.requestPermissionAndLoad,
               icon: const Icon(Icons.folder_open),
-              label: const Text('Open Music Folder'),
+              label: Text(AppLoc.tr('scan_library', lang)),
             ),
             const SizedBox(height: 12),
             OutlinedButton.icon(
               onPressed: library.pickFiles,
               icon: const Icon(Icons.audio_file_outlined),
-              label: const Text('Pick Audio Files'),
+              label: Text(AppLoc.tr('pick_files', lang)),
             ),
           ],
         ),
@@ -173,7 +176,8 @@ class _LibraryScreenState extends State<LibraryScreen>
 
 class _SongsTab extends StatelessWidget {
   final LibraryProvider library;
-  const _SongsTab({required this.library});
+  final String lang;
+  const _SongsTab({required this.library, required this.lang});
 
   @override
   Widget build(BuildContext context) {
@@ -186,7 +190,7 @@ class _SongsTab extends StatelessWidget {
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
           child: Row(
             children: [
-              Text('${songs.length} songs',
+              Text('${songs.length} ${AppLoc.tr('songs', lang)}',
                   style: Theme.of(context).textTheme.bodySmall),
               const Spacer(),
               TextButton.icon(
@@ -202,7 +206,7 @@ class _SongsTab extends StatelessWidget {
                   }
                 },
                 icon: const Icon(Icons.shuffle, size: 18),
-                label: const Text('Shuffle All'),
+                label: Text(AppLoc.tr('shuffle_all', lang)),
               ),
             ],
           ),
@@ -289,7 +293,7 @@ class _GenresTab extends StatelessWidget {
       ),
       itemCount: genres.length,
       itemBuilder: (context, i) {
-        final songs = library.getSongsByGenre(genres[i]);
+        final count = library.getSongsCountByGenre(genres[i]);
         return InkWell(
           borderRadius: BorderRadius.circular(12),
           onTap: () {},
@@ -315,7 +319,7 @@ class _GenresTab extends StatelessWidget {
                         fontWeight: FontWeight.bold),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis),
-                Text('${songs.length} songs',
+                Text('$count ${AppLoc.tr('songs', context.watch<SettingsProvider>().language)}',
                     style: theme.textTheme.bodySmall
                         ?.copyWith(color: Colors.white70)),
               ],

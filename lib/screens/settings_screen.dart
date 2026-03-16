@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 import '../providers/settings_provider.dart';
 import '../providers/library_provider.dart';
 import '../providers/audio_provider.dart';
+import '../utils/app_localization.dart';
 
 class SettingsScreen extends StatefulWidget {
   final GlobalKey<ScaffoldState> scaffoldKey;
@@ -42,7 +43,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
     final settings = context.watch<SettingsProvider>();
     final library = context.read<LibraryProvider>();
     final audio = context.read<AudioProvider>();
-    final theme = Theme.of(context);
+    final lang = settings.language;
 
     return Scaffold(
       backgroundColor: Colors.transparent,
@@ -53,18 +54,18 @@ class _SettingsScreenState extends State<SettingsScreen> {
           icon: const Icon(Icons.menu),
           onPressed: () => widget.scaffoldKey.currentState?.openDrawer(),
         ),
-        title: const Text(
-          'Settings',
-          style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold),
+        title: Text(
+          AppLoc.tr('settings', lang),
+          style: const TextStyle(fontSize: 24, fontWeight: FontWeight.bold),
         ),
       ),
       body: ListView(
         children: [
           // ── APPEARANCE ──
-          const _SectionHeader('Appearance'),
+          _SectionHeader(AppLoc.tr('appearance', lang)),
           ListTile(
             leading: const Icon(Icons.dark_mode_outlined),
-            title: const Text('Theme'),
+            title: Text(AppLoc.tr('theme', lang)),
             trailing: DropdownButton<ThemeMode>(
               value: settings.themeMode,
               underline: const SizedBox(),
@@ -79,12 +80,27 @@ class _SettingsScreenState extends State<SettingsScreen> {
               },
             ),
           ),
+          ListTile(
+            leading: const Icon(Icons.language),
+            title: Text(AppLoc.tr('language', lang)),
+            trailing: DropdownButton<String>(
+              value: settings.language,
+              underline: const SizedBox(),
+              items: const [
+                DropdownMenuItem(value: 'en', child: Text('English')),
+                DropdownMenuItem(value: 'es', child: Text('Español')),
+              ],
+              onChanged: (v) {
+                if (v != null) settings.setLanguage(v);
+              },
+            ),
+          ),
 
           // ── PLAYBACK ──
-          const _SectionHeader('Playback'),
+          _SectionHeader(AppLoc.tr('playback', lang)),
           SwitchListTile(
             secondary: const Icon(Icons.swap_horiz),
-            title: const Text('Crossfade'),
+            title: Text(AppLoc.tr('crossfade', lang)),
             subtitle: const Text('Smooth transition between songs'),
             value: settings.crossfadeEnabled,
             onChanged: settings.toggleCrossfade,
@@ -106,14 +122,14 @@ class _SettingsScreenState extends State<SettingsScreen> {
             ),
           SwitchListTile(
             secondary: const Icon(Icons.blur_off),
-            title: const Text('Gapless Playback'),
+            title: Text(AppLoc.tr('gapless', lang)),
             subtitle: const Text('No silence between tracks'),
             value: settings.gaplessPlayback,
             onChanged: settings.toggleGaplessPlayback,
           ),
           SwitchListTile(
             secondary: const Icon(Icons.volume_up_outlined),
-            title: const Text('Volume Normalization'),
+            title: Text(AppLoc.tr('normalization', lang)),
             subtitle: const Text('Keep consistent volume across songs'),
             value: settings.normalizeVolume,
             onChanged: settings.toggleNormalizeVolume,
@@ -138,19 +154,19 @@ class _SettingsScreenState extends State<SettingsScreen> {
           ),
 
           // ── LYRICS ──
-          const _SectionHeader('Lyrics'),
+          _SectionHeader(AppLoc.tr('show_lyrics', lang)),
           SwitchListTile(
             secondary: const Icon(Icons.lyrics_outlined),
-            title: const Text('Show Lyrics'),
+            title: Text(AppLoc.tr('show_lyrics', lang)),
             value: settings.showLyrics,
             onChanged: settings.toggleShowLyrics,
           ),
 
           // ── LIBRARY ──
-          const _SectionHeader('Library'),
+          _SectionHeader(AppLoc.tr('library', lang)),
           ListTile(
             leading: const Icon(Icons.sort_by_alpha),
-            title: const Text('Default Sort'),
+            title: Text(AppLoc.tr('default_sort', lang)),
             trailing: DropdownButton<String>(
               value: settings.defaultSort,
               underline: const SizedBox(),
@@ -165,10 +181,21 @@ class _SettingsScreenState extends State<SettingsScreen> {
               },
             ),
           ),
+          SwitchListTile(
+            secondary: const Icon(Icons.chat),
+            title: Text(AppLoc.tr('skip_whatsapp', lang)),
+            subtitle: Text(AppLoc.tr('skip_whatsapp_sub', lang)),
+            value: settings.skipWhatsApp,
+            onChanged: (v) {
+              settings.setSkipWhatsApp(v);
+              // Proactively prompt for rescan if they toggle this
+              library.scanLibrary();
+            },
+          ),
           ListTile(
             leading: const Icon(Icons.refresh),
-            title: const Text('Rescan Library'),
-            subtitle: Text('${library.totalSongs} songs found'),
+            title: Text(AppLoc.tr('rescan', lang)),
+            subtitle: Text('${library.totalSongs} ${AppLoc.tr('songs', lang)}'),
             onTap: library.scanLibrary,
           ),
           ListTile(
@@ -178,16 +205,15 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     height: 24,
                     child: CircularProgressIndicator(strokeWidth: 2))
                 : const Icon(Icons.cloud_download_outlined),
-            title: const Text('Auto-Download Missing Info'),
-            subtitle: const Text('Fetch missing cover arts and lyrics'),
+            title: Text(AppLoc.tr('auto_metadata', lang)),
             onTap: library.isLoading
                 ? null
                 : () async {
                     await library.autoFetchMissingMetadata();
                     if (context.mounted) {
                       ScaffoldMessenger.of(context).showSnackBar(
-                        const SnackBar(
-                            content: Text('Metadata download complete.')),
+                        SnackBar(
+                            content: Text(AppLoc.tr('metadata_complete', lang))),
                       );
                     }
                   },
@@ -195,16 +221,15 @@ class _SettingsScreenState extends State<SettingsScreen> {
 
           // ── SPOTIFY (DOWNLOAD) ──
           const Divider(),
-          const _SectionHeader('Spotify (Download)'),
+          _SectionHeader('Spotify (Download)'),
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(
+                const Text(
                   'Necesario para resolver enlaces de Spotify',
-                  style: theme.textTheme.bodySmall
-                      ?.copyWith(color: Colors.white54),
+                  style: TextStyle(color: Colors.white54, fontSize: 12),
                 ),
                 const SizedBox(height: 16),
                 TextField(
@@ -229,35 +254,21 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   obscureText: true,
                   onChanged: (v) => settings.setSpotifyClientSecret(v),
                 ),
-                const SizedBox(height: 8),
-                TextButton.icon(
-                  onPressed: () {
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      const SnackBar(
-                          content: Text(
-                              'Obtén tus credenciales en developer.spotify.com')),
-                    );
-                  },
-                  icon: const Icon(Icons.info_outline, size: 16),
-                  label: const Text('¿Cómo obtener estas credenciales?',
-                      style: TextStyle(fontSize: 12)),
-                ),
               ],
             ),
           ),
 
           // ── DEEZER (HQ DOWNLOAD) ──
           const Divider(),
-          const _SectionHeader('Deezer (HQ Download)'),
+          _SectionHeader('Deezer (HQ Download)'),
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(
+                const Text(
                   'Necesario para descargas Hi-Res Originales',
-                  style: theme.textTheme.bodySmall
-                      ?.copyWith(color: Colors.white54),
+                  style: TextStyle(color: Colors.white54, fontSize: 12),
                 ),
                 const SizedBox(height: 16),
                 TextField(
@@ -270,35 +281,17 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   ),
                   onChanged: (v) => settings.setDeezerArl(v),
                 ),
-                const SizedBox(height: 8),
-                TextButton.icon(
-                  onPressed: () {
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      const SnackBar(
-                          content: Text(
-                              'Inicia sesión en deezer.com desde el PC, abre DevTools(F12) > Application > Cookies, y copia el valor de "arl"')),
-                    );
-                  },
-                  icon: const Icon(Icons.info_outline, size: 16),
-                  label: const Text('¿Dónde saco esto?',
-                      style: TextStyle(fontSize: 12)),
-                ),
               ],
             ),
           ),
 
           const Divider(),
           // ── ABOUT ──
-          const _SectionHeader('About'),
-          const ListTile(
-            leading: Icon(Icons.info_outline),
-            title: Text('Version'),
-            trailing: Text('1.0.0'),
-          ),
-          const ListTile(
-            leading: Icon(Icons.music_note),
-            title: Text(' Audivex'),
-            subtitle: Text('A full-featured music player'),
+          _SectionHeader(AppLoc.tr('about', lang)),
+          ListTile(
+            leading: const Icon(Icons.info_outline),
+            title: Text(AppLoc.tr('version', lang)),
+            trailing: const Text('1.0.0'),
           ),
 
           const SizedBox(height: 80),

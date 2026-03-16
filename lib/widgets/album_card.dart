@@ -33,7 +33,7 @@ class AlbumCard extends StatelessWidget {
                 fit: StackFit.expand,
                 children: [
                   album.songs.isNotEmpty
-                      ? AlbumArtWidget(song: album.songs.first, large: true)
+                      ? AlbumArtWidget(song: album.songs.first, large: true, size: 180)
                       : Container(
                           decoration: BoxDecoration(
                             gradient: LinearGradient(
