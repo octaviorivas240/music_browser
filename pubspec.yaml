@@ -1,0 +1,79 @@
+name: music_player_app
+description: A full-featured music player app with all essential features.
+publish_to: 'none'
+version: 1.0.0+1
+
+environment:
+  sdk: '>=3.0.0 <4.0.0'
+
+dependencies:
+  flutter:
+    sdk: flutter
+
+  # Audio playback
+  just_audio: ^0.9.36
+  just_audio_background: ^0.0.1-beta.11
+  audio_session: ^0.1.18
+
+  # Media & file access
+  flutter_media_metadata: ^1.0.0+1
+  permission_handler: ^11.3.0
+  file_picker: ^8.0.0
+  on_audio_query: ^2.9.0
+
+  # State management
+  provider: ^6.1.1
+
+  # UI & animations
+  animations: ^2.0.8
+  flutter_animate: ^4.5.0
+  palette_generator: ^0.3.3+3
+  cached_network_image: ^3.3.1
+  marquee: ^2.2.3
+
+  # Storage & database
+  hive: ^2.2.3
+  hive_flutter: ^1.1.0
+  shared_preferences: ^2.3.0
+  path_provider: ^2.1.1
+
+  # Utilities
+  uuid: ^4.4.0
+  intl: ^0.19.0
+  path: ^1.9.0
+  rxdart: ^0.27.7
+  collection: ^1.18.0
+
+  # Icons & assets
+  cupertino_icons: ^1.0.6
+  http: ^1.6.0
+  connectivity_plus: ^7.0.0
+  video_player: ^2.11.1
+  home_widget: ^0.9.0
+  youtube_explode_dart: ^3.0.5
+  pointycastle: ^4.0.0
+  crypto: ^3.0.7
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  hive_generator: ^2.0.1
+  build_runner: ^2.4.7
+  flutter_lints: ^4.0.0
+  flutter_launcher_icons: ^0.13.1
+
+flutter_launcher_icons:
+  android: 'launcher_icon'
+  ios: true
+  image_path: 'assets/icons/audvex_icon.png'
+  min_sdk_android: 21
+  adaptive_icon_background: '#0D0D1A'
+  adaptive_icon_foreground: 'assets/icons/audvex_icon.png'
+  web:
+    generate: false
+
+flutter:
+  uses-material-design: true
+  assets:
+    - assets/icons/
+    - assets/images/
