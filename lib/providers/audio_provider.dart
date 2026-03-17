@@ -30,7 +30,6 @@ class AudioProvider extends ChangeNotifier with WidgetsBindingObserver {
   ConcatenatingAudioSource? _playlist;
 
   List<SongModel> _queue = [];
-  List<SongModel> _originalQueue = [];
   int _currentIndex = -1;
 
   RepeatMode _repeatMode = RepeatMode.none;
@@ -228,7 +227,6 @@ class AudioProvider extends ChangeNotifier with WidgetsBindingObserver {
   Future<void> playSong(SongModel song, {List<SongModel>? queue, int? index}) async {
     try {
       if (queue != null) {
-        _originalQueue = List.from(queue);
         _queue = List.from(queue);
         final songIndex = index ?? queue.indexWhere((s) => s.id == song.id);
         _currentIndex = songIndex >= 0 ? songIndex : 0;

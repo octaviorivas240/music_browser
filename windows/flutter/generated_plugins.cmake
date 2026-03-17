@@ -5,6 +5,7 @@
 list(APPEND FLUTTER_PLUGIN_LIST
   connectivity_plus
   flutter_media_metadata
+  flutter_secure_storage_windows
   permission_handler_windows
 )
 

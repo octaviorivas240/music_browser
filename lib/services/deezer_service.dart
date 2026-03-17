@@ -1,11 +1,11 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
-import 'dart:typed_data';
 
 import 'package:crypto/crypto.dart';
 import 'package:http/http.dart' as http;
 import 'package:pointycastle/export.dart';
+import 'package:flutter/foundation.dart'; // Added for debugPrint
 
 class DeezerService {
   static const String _apiUrl = 'https://api.deezer.com';
@@ -25,7 +25,7 @@ class DeezerService {
         }
       }
     } catch (e) {
-      print('Deezer search error: $e');
+      debugPrint('Deezer search error: $e');
     }
     return null;
   }
@@ -35,7 +35,7 @@ class DeezerService {
     final client = http.Client();
     try {
       // First get a session ID (sid)
-      final sessionUrl = '$_privateApiUrl?method=deezer.getUserData&input=3&api_version=1.0&api_token=';
+      const sessionUrl = '$_privateApiUrl?method=deezer.getUserData&input=3&api_version=1.0&api_token=';
       final sessionResp = await client.post(
         Uri.parse(sessionUrl),
         headers: {'Cookie': 'arl=$arl'},
@@ -50,24 +50,24 @@ class DeezerService {
         apiToken = results['checkForm'] ?? '';
         licenseToken = results['USER']?['OPTIONS']?['license_token'] ?? results['license_token'];
         
-        print('DEBUG: Deezer API Token Generated: $apiToken (ARL valid: ${results['USER']?['USER_ID'] != 0})');
-        print('DEBUG: Deezer License Token found: ${licenseToken != null}');
+        debugPrint('DEBUG: Deezer API Token Generated: $apiToken (ARL valid: ${results['USER']?['USER_ID'] != 0})');
+        debugPrint('DEBUG: Deezer License Token found: ${licenseToken != null}');
 
         // Extract sid from set-cookie header for CSRF validation in subsequent requests
         final rawCookie = sessionResp.headers['set-cookie'] ?? '';
         final match = RegExp(r'sid=([^;,\s]+)').firstMatch(rawCookie);
         if (match != null) {
           sid = match.group(1);
-          print('DEBUG: Deezer SID extracted: $sid');
+          debugPrint('DEBUG: Deezer SID extracted: $sid');
         } else {
-          print('DEBUG: WARNING - No sid found in set-cookie: $rawCookie');
+          debugPrint('DEBUG: WARNING - No sid found in set-cookie: $rawCookie');
         }
       } else {
-        print('DEBUG: Failed to get API token, status: ${sessionResp.statusCode}');
+        debugPrint('DEBUG: Failed to get API token, status: ${sessionResp.statusCode}');
       }
 
       if (apiToken.isEmpty) {
-        print('DEBUG: API Token is empty, aborting Deezer HQ.');
+        debugPrint('DEBUG: API Token is empty, aborting Deezer HQ.');
         return null;
       }
 
@@ -85,28 +85,28 @@ class DeezerService {
         final trackData = jsonDecode(trackResp.body);
         final results = trackData['results'];
         if (results == null || results is! Map) {
-           print('DEBUG: Deezer results is invalid or empty. Raw: ${trackResp.body}');
+           debugPrint('DEBUG: Deezer results is invalid or empty. Raw: ${trackResp.body}');
            return null;
         }
 
-        print('DEBUG: Deezer results keys: ${results.keys.toList()}');
+        debugPrint('DEBUG: Deezer results keys: ${results.keys.toList()}');
         if (results.containsKey('MEDIA')) {
-           print('DEBUG: Deezer MEDIA field: ${results['MEDIA']}');
+           debugPrint('DEBUG: Deezer MEDIA field: ${results['MEDIA']}');
         }
         if (results.containsKey('FALLBACK')) {
-           print('DEBUG: Deezer FALLBACK field: ${results['FALLBACK']}');
+           debugPrint('DEBUG: Deezer FALLBACK field: ${results['FALLBACK']}');
         }
         
         final trackDataMap = Map<String, dynamic>.from(results);
         if (licenseToken != null) trackDataMap['license_token'] = licenseToken;
         
-        print('DEBUG: Deezer Track Info MD5: ${results['MD5_ORIGIN']}');
+        debugPrint('DEBUG: Deezer Track Info MD5: ${results['MD5_ORIGIN']}');
         return trackDataMap;
       } else {
-        print('DEBUG: Failed to get track info, status: ${trackResp.statusCode}');
+        debugPrint('DEBUG: Failed to get track info, status: ${trackResp.statusCode}');
       }
     } catch (e, st) {
-      print('DEBUG: Deezer track info error: $e\n$st');
+      debugPrint('DEBUG: Deezer track info error: $e\n$st');
     } finally {
       client.close();
     }
@@ -145,7 +145,7 @@ class DeezerService {
       final client = http.Client();
       
       // Request download URL from media server using TRACK_TOKEN
-      final mediaUrl = 'https://media.deezer.com/v1/get_url';
+      const mediaUrl = 'https://media.deezer.com/v1/get_url';
       final payload = jsonEncode({
         "track_tokens": [trackToken],
         "media": [
@@ -160,12 +160,12 @@ class DeezerService {
         "license_token": lToken ?? ""
       });
 
-      print('DEBUG: Requesting direct media URL (Priority: FLAC, MP3_320) for track $trackId...');
+      debugPrint('DEBUG: Requesting direct media URL (Priority: FLAC, MP3_320) for track $trackId...');
       final responseMedia = await client.post(
         Uri.parse(mediaUrl),
         body: payload,
       );
-      print('DEBUG: Deezer Media Server response (${responseMedia.statusCode}): ${responseMedia.body}');
+      debugPrint('DEBUG: Deezer Media Server response (${responseMedia.statusCode}): ${responseMedia.body}');
 
       String? downloadUrl;
       String actualFormat = "MP3_128"; // Fallback default
@@ -181,14 +181,14 @@ class DeezerService {
               final sources = selectedMedia['sources'];
               if (sources != null && sources is List && sources.isNotEmpty) {
                 downloadUrl = sources[0]['url'];
-                print('DEBUG: Deezer Direct Media URL Obtained ($actualFormat): $downloadUrl');
+                debugPrint('DEBUG: Deezer Direct Media URL Obtained ($actualFormat): $downloadUrl');
               }
            }
         }
       }
 
       if (downloadUrl == null) {
-        print('DEBUG: Hi-Fi/HQ failed, trying 128kbps fallback...');
+        debugPrint('DEBUG: Hi-Fi/HQ failed, trying 128kbps fallback...');
         actualFormat = "MP3_128";
         final payloadFallback = jsonEncode({
           "track_tokens": [trackToken],
@@ -203,7 +203,7 @@ class DeezerService {
           "license_token": lToken ?? ""
         });
         final respFallback = await client.post(Uri.parse(mediaUrl), body: payloadFallback);
-        print('DEBUG: Deezer Media Server fallback response (${respFallback.statusCode}): ${respFallback.body}');
+        debugPrint('DEBUG: Deezer Media Server fallback response (${respFallback.statusCode}): ${respFallback.body}');
         if (respFallback.statusCode == 200) {
            final data = jsonDecode(respFallback.body);
            if (data['data'] != null && data['data'] is List && (data['data'] as List).isNotEmpty) {
@@ -213,7 +213,7 @@ class DeezerService {
                 final sources = mediaList[0]['sources'];
                 if (sources != null && sources is List && sources.isNotEmpty) {
                   downloadUrl = sources[0]['url'];
-                  print('DEBUG: Deezer Direct Media URL Obtained (128): $downloadUrl');
+                  debugPrint('DEBUG: Deezer Direct Media URL Obtained (128): $downloadUrl');
                 }
               }
            }
@@ -221,7 +221,7 @@ class DeezerService {
       }
 
       if (downloadUrl == null) {
-        print('DEBUG: Could not obtain any download URL for Deezer track.');
+        debugPrint('DEBUG: Could not obtain any download URL for Deezer track.');
         return null;
       }
 
@@ -230,7 +230,7 @@ class DeezerService {
       final response = await client.send(request);
 
       if (response.statusCode != 200 && response.statusCode != 206) {
-        print('DEBUG: CDN error (Status ${response.statusCode})');
+        debugPrint('DEBUG: CDN error (Status ${response.statusCode})');
         return null;
       }
       
@@ -238,7 +238,7 @@ class DeezerService {
       return await _processStream(response, blowfishKey, trackInfo, outputDir, onProgress, extension);
 
     } catch (e) {
-      print('Deezer Download Error: $e');
+      debugPrint('Deezer Download Error: $e');
       return null;
     }
   }
@@ -274,14 +274,14 @@ class DeezerService {
         // Auto-detect if decryption is needed based on the first chunk
         if (shouldDecrypt == null) {
           final first16 = chunk.sublist(0, 16);
-          print('DEBUG: First 16 bytes of stream: ${first16.map((b) => b.toRadixString(16).padLeft(2, '0')).join(' ')}');
+          debugPrint('DEBUG: First 16 bytes of stream: ${first16.map((b) => b.toRadixString(16).padLeft(2, '0')).join(' ')}');
           
           // ID3 tag starts with 0x49 0x44 0x33 ('ID3')
           if (first16[0] == 0x49 && first16[1] == 0x44 && first16[2] == 0x33) {
-            print('DEBUG: ID3 tag detected, file is likely already decrypted. Skipping Blowfish.');
+            debugPrint('DEBUG: ID3 tag detected, file is likely already decrypted. Skipping Blowfish.');
             shouldDecrypt = false;
           } else {
-            print('DEBUG: No ID3 tag found, proceeding with Blowfish CBC decryption.');
+            debugPrint('DEBUG: No ID3 tag found, proceeding with Blowfish CBC decryption.');
             shouldDecrypt = true;
           }
         }

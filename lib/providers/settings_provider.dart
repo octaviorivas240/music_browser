@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:hive/hive.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 
 class SettingsProvider extends ChangeNotifier {
   late Box _box;
+  final _secureStorage = const FlutterSecureStorage();
 
   ThemeMode _themeMode = ThemeMode.dark;
   bool _showAlbumArtOnLockScreen = true;
@@ -19,6 +21,7 @@ class SettingsProvider extends ChangeNotifier {
   String _spotifyClientId = '';
   String _spotifyClientSecret = '';
   String _deezerArl = '';
+  bool _hasSeenOnboarding = false;
 
   ThemeMode get themeMode => _themeMode;
   bool get showAlbumArtOnLockScreen => _showAlbumArtOnLockScreen;
@@ -35,13 +38,16 @@ class SettingsProvider extends ChangeNotifier {
   String get spotifyClientId => _spotifyClientId;
   String get spotifyClientSecret => _spotifyClientSecret;
   String get deezerArl => _deezerArl;
+  bool get hasSeenOnboarding => _hasSeenOnboarding;
 
   SettingsProvider() {
     _init();
   }
 
-  void _init() {
+  void _init() async {
     _box = Hive.box('settings');
+    
+    // Load non-sensitive settings
     _themeMode = ThemeMode.values[_box.get('themeMode', defaultValue: 1)];
     _showAlbumArtOnLockScreen =
         _box.get('showAlbumArtOnLockScreen', defaultValue: true);
@@ -56,10 +62,47 @@ class SettingsProvider extends ChangeNotifier {
         _box.get('showPlaybackNotification', defaultValue: true);
     _skipWhatsApp = _box.get('skipWhatsApp', defaultValue: false);
     _language = _box.get('language', defaultValue: 'en');
-    _spotifyClientId = _box.get('spotify_client_id', defaultValue: '');
-    _spotifyClientSecret = _box.get('spotify_client_secret', defaultValue: '');
-    _deezerArl = _box.get('deezer_arl', defaultValue: '');
+    _deezerArl = await _secureStorage.read(key: 'deezer_arl') ?? '';
+    _spotifyClientId = await _secureStorage.read(key: 'spotify_client_id') ?? '';
+    _spotifyClientSecret = await _secureStorage.read(key: 'spotify_client_secret') ?? '';
+
+    // Migration from Hive to Secure Storage if needed
+    await _migrateSensitiveData();
+
+    _hasSeenOnboarding = _box.get('hasSeenOnboarding', defaultValue: false);
     notifyListeners();
+  }
+
+  Future<void> _migrateSensitiveData() async {
+    bool migrated = false;
+
+    final oldArl = _box.get('deezer_arl');
+    if (oldArl != null && oldArl.toString().isNotEmpty) {
+      await _secureStorage.write(key: 'deezer_arl', value: oldArl.toString());
+      await _box.delete('deezer_arl');
+      _deezerArl = oldArl.toString();
+      migrated = true;
+    }
+
+    final oldSpotifyId = _box.get('spotify_client_id');
+    if (oldSpotifyId != null && oldSpotifyId.toString().isNotEmpty) {
+      await _secureStorage.write(key: 'spotify_client_id', value: oldSpotifyId.toString());
+      await _box.delete('spotify_client_id');
+      _spotifyClientId = oldSpotifyId.toString();
+      migrated = true;
+    }
+
+    final oldSpotifySecret = _box.get('spotify_client_secret');
+    if (oldSpotifySecret != null && oldSpotifySecret.toString().isNotEmpty) {
+      await _secureStorage.write(key: 'spotify_client_secret', value: oldSpotifySecret.toString());
+      await _box.delete('spotify_client_secret');
+      _spotifyClientSecret = oldSpotifySecret.toString();
+      migrated = true;
+    }
+
+    if (migrated) {
+      debugPrint('Sensitive data migrated to Secure Storage successfully.');
+    }
   }
 
   Future<void> setSkipWhatsApp(bool value) async {
@@ -118,19 +161,25 @@ class SettingsProvider extends ChangeNotifier {
 
   Future<void> setSpotifyClientId(String id) async {
     _spotifyClientId = id;
-    await _box.put('spotify_client_id', id);
+    await _secureStorage.write(key: 'spotify_client_id', value: id);
     notifyListeners();
   }
 
   Future<void> setSpotifyClientSecret(String secret) async {
     _spotifyClientSecret = secret;
-    await _box.put('spotify_client_secret', secret);
+    await _secureStorage.write(key: 'spotify_client_secret', value: secret);
     notifyListeners();
   }
 
   Future<void> setDeezerArl(String arl) async {
     _deezerArl = arl;
-    await _box.put('deezer_arl', arl);
+    await _secureStorage.write(key: 'deezer_arl', value: arl);
+    notifyListeners();
+  }
+
+  Future<void> completeOnboarding() async {
+    _hasSeenOnboarding = true;
+    await _box.put('hasSeenOnboarding', true);
     notifyListeners();
   }
 }
